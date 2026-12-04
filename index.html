@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>27 CHALLENGE | みんなで、27個。</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #fdf2f6;
+      color: #2d2629;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-serif-jp { font-family: 'Shippori Mincho', serif; }
+    .modal-enter { animation: fadeUp 0.2s ease-out; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+
+  <!-- ==================== 1. 合言葉ゲート画面 ==================== -->
+  <section id="gate-screen" class="min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-sm border border-pink-100 p-7 text-center">
+      <p class="text-[11px] font-bold tracking-[0.18em] text-pink-500 uppercase mb-2">OUR 27 CHALLENGE</p>
+      <h1 class="font-serif-jp text-2xl font-bold text-gray-800 mb-3">みんなで、27個。♡</h1>
+      <p class="text-xs text-gray-500 leading-relaxed mb-6">グループで共有された合言葉を入力してね。</p>
+
+      <form id="gate-form" class="space-y-3">
+        <input id="passcode-input" type="text" required autocomplete="off"
+          placeholder="合言葉を入力"
+          class="w-full px-4 py-3 rounded-2xl border border-pink-200 focus:border-pink-400 focus:outline-none text-center text-sm" />
+        <button id="gate-submit" type="submit"
+          class="w-full py-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-sm shadow-sm transition">
+          参加する →
+        </button>
+      </form>
+      <p id="gate-error" class="text-xs text-red-500 mt-3 hidden"></p>
+      <p class="text-[11px] text-gray-400 mt-6">※URLと合言葉はグループの外に共有しないでね。</p>
+    </div>
+  </section>
+
+  <!-- ==================== 2. メインアプリ画面 ==================== -->
+  <div id="app-screen" class="hidden max-w-md mx-auto px-3 pt-4">
+    <!-- 上部タブ -->
+    <nav class="grid grid-cols-2 gap-2 mb-4 sticky top-2 z-30 bg-[#fdf2f6]/90 backdrop-blur py-1">
+      <button id="tab-mine" class="py-2.5 rounded-2xl text-sm font-bold transition border">
+        ♡ わたしの27個
+      </button>
+      <button id="tab-all" class="py-2.5 rounded-2xl text-sm font-bold transition border">
+        みんなの27個
+      </button>
+    </nav>
+
+    <!-- ▼ みんなの27個ビュー -->
+    <main id="view-all" class="bg-white rounded-3xl border border-pink-100 p-4 shadow-sm">
+      <p class="text-[11px] font-bold tracking-[0.15em] text-pink-500 uppercase mb-1">OUR 27 ACTIONS</p>
+      <h1 class="font-serif-jp text-2xl font-bold text-gray-900 mb-1">2027年までに、27個。</h1>
+      <h2 class="text-base font-bold text-gray-800 mb-1">みんなの27個</h2>
+      <p class="text-xs text-gray-500 mb-4">名前をタップすると、その人の27個が見られます。みんなで応援しよう♡</p>
+
+      <!-- 名前検索 -->
+      <div class="mb-3">
+        <label class="block text-[11px] font-bold text-gray-500 mb-1">名前でさがす</label>
+        <input id="search-input" type="text" placeholder="名前でさがす"
+          class="w-full px-4 py-2.5 rounded-full border border-gray-200 focus:border-pink-400 focus:outline-none text-sm" />
+      </div>
+
+      <!-- 件数＆更新 -->
+      <div class="flex items-center justify-between mb-3">
+        <span id="member-count" class="text-xs text-gray-500">0人のカード</span>
+        <button id="refresh-btn" class="px-3.5 py-1.5 rounded-xl border border-gray-200 text-xs font-medium text-gray-600 hover:bg-gray-50 active:scale-95 transition">
+          更新
+        </button>
+      </div>
+
+      <!-- 2列カード一覧 -->
+      <div id="members-grid" class="grid grid-cols-2 gap-3"></div>
+      <div id="empty-state" class="hidden text-center py-10 text-xs text-gray-400">
+        まだカードがありません。「♡ わたしの27個」から最初の1人目を作ろう！
+      </div>
+    </main>
+
+    <!-- ▼ わたしの27個ビュー -->
+    <main id="view-mine" class="hidden bg-white rounded-3xl border border-pink-100 p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <p class="text-[11px] font-bold tracking-[0.15em] text-pink-500 uppercase">MY 27 ACTIONS</p>
+          <h2 class="text-lg font-bold text-gray-800">わたしの27個</h2>
+        </div>
+        <button id="toggle-edit-mode" class="px-3 py-1.5 rounded-xl bg-pink-50 text-pink-600 text-xs font-bold border border-pink-200">
+          編集する
+        </button>
+      </div>
+
+      <!-- プロフィール表示 / 編集 -->
+      <div class="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 mb-4">
+        <label class="relative cursor-pointer shrink-0">
+          <img id="my-avatar-preview" src="" alt="avatar"
+            class="w-14 h-14 rounded-full object-cover border-2 border-white shadow-sm bg-pink-100" />
+          <span class="absolute -bottom-1 -right-1 bg-white border border-gray-200 rounded-full w-6 h-6 flex items-center justify-center text-[11px] shadow-sm">📷</span>
+          <input id="my-avatar-input" type="file" accept="image/*" class="hidden" />
+        </label>
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <input id="my-name-input" type="text" maxlength="20" placeholder="ニックネームを入力"
+            class="w-full px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-sm font-bold focus:outline-none focus:border-pink-400" />
+          <div class="flex items-center gap-2">
+            <input id="my-period-input" type="text" maxlength="30" placeholder="2026/12/1 〜 2026/12/31"
+              class="flex-1 px-2 py-0.5 rounded-lg border border-gray-200 bg-white text-[11px] text-gray-600 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- テーマカラー選択 -->
+      <div class="flex items-center justify-between mb-4 px-1">
+        <span class="text-xs font-bold text-gray-500">カードの色</span>
+        <div id="theme-picker" class="flex gap-2"></div>
+      </div>
+
+      <!-- 進捗バー -->
+      <div class="mb-4">
+        <div class="flex items-baseline gap-1 mb-1.5">
+          <span id="my-done-count" class="font-serif-jp text-3xl font-bold text-pink-500">0</span>
+          <span class="text-sm text-gray-400">/ 27</span>
+          <span id="my-mode-hint" class="ml-auto text-[11px] text-gray-400">タップで達成チェック</span>
+        </div>
+        <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+          <div id="my-progress-bar" class="h-full rounded-full transition-all duration-300 bg-pink-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- チェック用 3列グリッド -->
+      <div id="my-grid-check" class="grid grid-cols-3 gap-2 mb-4"></div>
+
+      <!-- 編集用 27行フォーム -->
+      <div id="my-grid-edit" class="hidden space-y-2 mb-4 max-h-[55vh] overflow-y-auto pr-1"></div>
+
+      <!-- 保存ボタン -->
+      <button id="save-mine-btn"
+        class="w-full py-3 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-sm shadow-sm transition active:scale-[0.99]">
+        保存してみんなに公開する
+      </button>
+      <p id="save-status" class="text-center text-xs text-emerald-600 mt-2 h-4"></p>
+    </main>
+
+    <!-- フッター（合言葉リセット） -->
+    <div class="text-center mt-6">
+      <button id="logout-btn" class="text-[11px] text-gray-400 underline">別の合言葉で入り直す</button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 詳細モーダル ==================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="modal-enter bg-white w-full max-w-md max-h-[92vh] rounded-3xl overflow-hidden flex flex-col shadow-xl">
+      <!-- モーダル上部 -->
+      <div class="flex items-center justify-between px-5 pt-4 pb-2">
+        <span id="modal-label" class="text-[11px] font-bold tracking-[0.15em] uppercase">MY 27 ACTIONS</span>
+        <button id="modal-close" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 text-sm font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- スクロール本体 -->
+      <div class="overflow-y-auto px-5 pb-6 flex-1">
+        <!-- プロフィール -->
+        <div class="flex items-center gap-3 mb-2">
+          <img id="modal-avatar" src="" alt="" class="w-14 h-14 rounded-full object-cover border border-gray-200" />
+          <div>
+            <h3 id="modal-name" class="text-xl font-bold text-gray-900"></h3>
+            <p id="modal-period" class="text-xs text-gray-400"></p>
+          </div>
+        </div>
+
+        <!-- 達成数＆プログレスバー -->
+        <div class="mb-4">
+          <div class="flex items-baseline gap-1 mb-1.5">
+            <span id="modal-done" class="font-serif-jp text-3xl font-bold">0</span>
+            <span class="text-sm text-gray-400">/ 27</span>
+          </div>
+          <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+            <div id="modal-progress" class="h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- 3列×9行グリッド -->
+        <div id="modal-grid" class="grid grid-cols-3 gap-2 mb-6"></div>
+
+        <!-- 応援（いいね＆コメント） -->
+        <div class="border-t border-gray-100 pt-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-gray-600">みんなで応援♡</span>
+            <button id="modal-like-btn"
+              class="flex items-center gap-1.5 px-4 py-1.5 rounded-full border text-sm font-bold transition active:scale-95">
+              <span id="modal-like-heart">♡</span>
+              <span id="modal-like-count">0</span>
+            </button>
+          </div>
+
+          <div id="modal-comments-list" class="space-y-2 mb-3"></div>
+
+          <form id="comment-form" class="flex gap-2">
+            <input id="comment-input" type="text" maxlength="100" required placeholder="応援コメントを書く..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-pink-400" />
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-pink-500 text-white text-xs font-bold shrink-0">
+              送信
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JavaScript (Firebase連携) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDocs, setDoc, addDoc, deleteDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBGiF1ddsGq1Z9DUYAexsQfU7NID2oxIkE",
+      authDomain: "goal-8f93f.firebaseapp.com",
+      projectId: "goal-8f93f",
+      storageBucket: "goal-8f93f.firebasestorage.app",
+      messagingSenderId: "504971005340",
+      appId: "1:504971005340:web:855b2a9afd1f7bbfbf8c59",
+      measurementId: "G-R8QVZ7FVN6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // テーマカラー定義
+    const THEMES = {
+      pink:   { accent: "#ec4899", soft: "#fdf2f8", border: "#fbcfe8", badge: "#f472b6", dot: "#ec4899" },
+      purple: { accent: "#9333ea", soft: "#f5f3ff", border: "#ddd6fe", badge: "#a855f7", dot: "#9333ea" },
+      blue:   { accent: "#3b82f6", soft: "#eff6ff", border: "#bfdbfe", badge: "#60a5fa", dot: "#3b82f6" },
+      mint:   { accent: "#10b981", soft: "#ecfdf5", border: "#a7f3d0", badge: "#34d399", dot: "#10b981" },
+      amber:  { accent: "#f59e0b", soft: "#fffbeb", border: "#fde68a", badge: "#fbbf24", dot: "#f59e0b" }
+    };
+
+    const DEFAULT_AVATAR = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fce7f3"/><circle cx="50" cy="38" r="18" fill="#f9a8d4"/><path d="M20 88 C20 65 80 65 80 88" fill="#f9a8d4"/></svg>`
+    );
+
+    let currentUid = null;
+    let currentPasscode = localStorage.getItem("challenge27_passcode") || "";
+    let members = [];
+    let likes = [];
+    let comments = [];
+    let activeTab = "all";
+    let isEditMode = false;
+    let activeModalMemberId = null;
+
+    let myData = createEmptyMember();
+
+    function createEmptyMember() {
+      return {
+        name: "",
+        period: "2026/12/1 〜 2026/12/31",
+        theme: "pink",
+        avatar: DEFAULT_AVATAR,
+        actions: Array.from({ length: 27 }, () => ({ text: "", done: false }))
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function safeAvatar(src) {
+      return typeof src === "string" && src.startsWith("data:image/") ? src : DEFAULT_AVATAR;
+    }
+
+    // ---------- 起動処理 ----------
+    async function boot() {
+      renderThemePicker();
+      if (currentPasscode) {
+        await tryEnterGroup(currentPasscode, true);
+      }
+    }
+
+    async function ensureAuth() {
+      if (currentUid) return currentUid;
+      const cred = await signInAnonymously(auth);
+      currentUid = cred.user.uid;
+      return currentUid;
+    }
+
+    async function tryEnterGroup(passcode, silent = false) {
+      const errEl = document.getElementById("gate-error");
+      const btn = document.getElementById("gate-submit");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "確認中...";
+
+      try {
+        await ensureAuth();
+        await loadAllData(passcode);
+        currentPasscode = passcode;
+        localStorage.setItem("challenge27_passcode", passcode);
+        document.getElementById("gate-screen").classList.add("hidden");
+        document.getElementById("app-screen").classList.remove("hidden");
+        switchTab("all");
+      } catch (e) {
+        console.error(e);
+        localStorage.removeItem("challenge27_passcode");
+        if (!silent) {
+          errEl.textContent = e.code === "permission-denied"
+            ? "合言葉がちがうようです。もう一度確認してね。"
+            : "接続エラーが発生しました。Firebaseの匿名認証とルール設定を確認してください。";
+          errEl.classList.remove("hidden");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "参加する →";
+      }
+    }
+
+    // ---------- データ読み込み ----------
+    async function loadAllData(passcode = currentPasscode) {
+      const [mSnap, lSnap, cSnap] = await Promise.all([
+        getDocs(collection(db, "groups", passcode, "members")),
+        getDocs(collection(db, "groups", passcode, "likes")),
+        getDocs(collection(db, "groups", passcode, "comments"))
+      ]);
+
+      members = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      members.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0));
+
+      likes = lSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      comments = cSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      comments.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+
+      const existingMine = members.find(m => m.id === currentUid);
+      if (existingMine) {
+        myData = {
+          name: existingMine.name || "",
+          period: existingMine.period || "2026/12/1 〜 2026/12/31",
+          theme: THEMES[existingMine.theme] ? existingMine.theme : "pink",
+          avatar: safeAvatar(existingMine.avatar),
+          actions: Array.from({ length: 27 }, (_, i) => ({
+            text: existingMine.actions?.[i]?.text || "",
+            done: Boolean(existingMine.actions?.[i]?.done)
+          }))
+        };
+      }
+
+      renderMembersGrid();
+      renderMineView();
+      if (activeModalMemberId) renderModal(activeModalMemberId);
+    }
+
+    // ---------- タブ切り替え ----------
+    function switchTab(tab) {
+      activeTab = tab;
+      const tabMine = document.getElementById("tab-mine");
+      const tabAll = document.getElementById("tab-all");
+      const viewMine = document.getElementById("view-mine");
+      const viewAll = document.getElementById("view-all");
+
+      if (tab === "all") {
+        tabAll.className = "py-2.5 rounded-2xl text-sm font-bold bg-pink-500 text-white border border-pink-500 shadow-sm";
+        tabMine.className = "py-2.5 rounded-2xl text-sm font-bold bg-white text-gray-700 border border-pink-100";
+        viewAll.classList.remove("hidden");
+        viewMine.classList.add("hidden");
+        renderMembersGrid();
+      } else {
+        tabMine.className = "py-2.5 rounded-2xl text-sm font-bold bg-pink-500 text-white border border-pink-500 shadow-sm";
+        tabAll.className = "py-2.5 rounded-2xl text-sm font-bold bg-white text-gray-700 border border-pink-100";
+        viewMine.classList.remove("hidden");
+        viewAll.classList.add("hidden");
+        renderMineView();
+      }
+    }
+
+    // ---------- みんなの27個 描画 ----------
+    function renderMembersGrid() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const filtered = members.filter(m => (m.name || "").toLowerCase().includes(q));
+
+      document.getElementById("member-count").textContent = `${filtered.length}人のカード`;
+      const grid = document.getElementById("members-grid");
+      const empty = document.getElementById("empty-state");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = filtered.map(m => {
+        const theme = THEMES[m.theme] || THEMES.pink;
+        const actions = Array.isArray(m.actions) ? m.actions : [];
+        const doneCount = actions.filter(a => a.done).length;
+        const previewItems = actions.filter(a => a.text && a.text.trim()).slice(0, 3);
+        const likeCount = likes.filter(l => l.targetMemberId === m.id).length;
+        const commentCount = comments.filter(c => c.targetMemberId === m.id).length;
+
+        const previewHtml = previewItems.length > 0
+          ? previewItems.map(a => `
+              <li class="text-[11px] text-gray-700 leading-snug line-clamp-2">
+                <span style="color:${a.done ? theme.accent : '#9ca3af'}">${a.done ? "♡" : "○"}</span>
+                ${escapeHtml(a.text)}
+              </li>`).join("")
+          : `<li class="text-[11px] text-gray-400">アクション準備中…</li>`;
+
+        return `
+          <article data-member-id="${escapeHtml(m.id)}"
+            style="background:${theme.soft}; border-color:${theme.border};"
+            class="member-card cursor-pointer rounded-2xl border p-3 flex flex-col justify-between active:scale-[0.98] transition">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <img src="${safeAvatar(m.avatar)}" alt=""
+                  class="w-10 h-10 rounded-full object-cover border border-white shadow-sm shrink-0 bg-white" />
+                <h3 class="font-bold text-sm text-gray-800 truncate">${escapeHtml(m.name || "ななし")}</h3>
+              </div>
+              <div class="mb-2">
+                <span class="font-serif-jp text-2xl font-bold" style="color:${theme.accent}">${doneCount}</span>
+                <span class="text-[11px] text-gray-500">/ 27 達成</span>
+              </div>
+              <ul class="space-y-1.5 mb-3">${previewHtml}</ul>
+            </div>
+            <div>
+              <div class="flex items-center gap-3 text-xs text-gray-500 mb-1.5">
+                <span style="color:${theme.accent}">♡ ${likeCount}</span>
+                <span>💬 ${commentCount}</span>
+              </div>
+              <div class="text-right text-[11px] font-bold" style="color:${theme.accent}">27個を見る →</div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".member-card").forEach(el => {
+        el.addEventListener("click", () => openModal(el.dataset.memberId));
+      });
+    }
+
+    // ---------- 詳細モーダル ----------
+    function openModal(memberId) {
+      activeModalMemberId = memberId;
+      renderModal(memberId);
+      document.getElementById("detail-modal").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      activeModalMemberId = null;
+      document.getElementById("detail-modal").classList.add("hidden");
+      document.body.style.overflow = "";
+    }
+
+    function renderModal(memberId) {
+      const m = members.find(x => x.id === memberId);
+      if (!m) return;
+      const theme = THEMES[m.theme] || THEMES.pink;
+      const actions = Array.from({ length: 27 }, (_, i) => m.actions?.[i] || { text: "", done: false });
+      const doneCount = actions.filter(a => a.done).length;
+
+      document.getElementById("modal-label").style.color = theme.accent;
+      document.getElementById("modal-avatar").src = safeAvatar(m.avatar);
+      document.getElementById("modal-name").textContent = `${m.name || "ななし"} の27個`;
+      document.getElementById("modal-period").textContent = m.period || "";
+
+      const doneEl = document.getElementById("modal-done");
+      doneEl.textContent = doneCount;
+      doneEl.style.color = theme.accent;
+
+      const prog = document.getElementById("modal-progress");
+      prog.style.width = `${Math.round((doneCount / 27) * 100)}%`;
+      prog.style.backgroundColor = theme.accent;
+
+      document.getElementById("modal-grid").innerHTML = actions.map((a, idx) => {
+        const num = String(idx + 1).padStart(2, "0");
+        const boxStyle = a.done
+          ? `background:${theme.soft}; border-color:${theme.badge};`
+          : `background:#ffffff; border-color:#e5e7eb;`;
+        const circleStyle = a.done
+          ? `border-color:${theme.accent}; color:${theme.accent}; border-width:2px;`
+          : `border-color:#d1d5db; color:#6b7280;`;
+
+        return `
+          <div style="${boxStyle}" class="rounded-xl border p-2 min-h-[86px] flex flex-col">
+            <span style="${circleStyle}"
+              class="w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-bold mb-1.5 bg-white">
+              ${num}
+            </span>
+            <p class="text-[11px] leading-snug break-words ${a.text ? 'text-gray-800 font-medium' : 'text-gray-300'}">
+              ${escapeHtml(a.text || "未設定")}
+            </p>
+          </div>
+        `;
+      }).join("");
+
+      const targetLikes = likes.filter(l => l.targetMemberId === memberId);
+      const myLike = targetLikes.find(l => l.userId === currentUid);
+      const likeBtn = document.getElementById("modal-like-btn");
+      document.getElementById("modal-like-count").textContent = targetLikes.length;
+      document.getElementById("modal-like-heart").textContent = myLike ? "♥" : "♡";
+      likeBtn.style.borderColor = theme.border;
+      likeBtn.style.backgroundColor = myLike ? theme.soft : "#fff";
+      likeBtn.style.color = theme.accent;
+
+      const targetComments = comments.filter(c => c.targetMemberId === memberId);
+      const listEl = document.getElementById("modal-comments-list");
+      listEl.innerHTML = targetComments.length === 0
+        ? `<p class="text-xs text-gray-400">最初の応援コメントを送ろう！</p>`
+        : targetComments.map(c => `
+            <div class="bg-gray-50 rounded-xl px-3 py-2 text-xs">
+              <span class="font-bold text-gray-700 mr-1.5">${escapeHtml(c.authorName || "メンバー")}</span>
+              <span class="text-gray-600 break-words">${escapeHtml(c.text)}</span>
+            </div>
+          `).join("");
+    }
+
+    // ---------- わたしの27個 描画 ----------
+    function renderThemePicker() {
+      const container = document.getElementById("theme-picker");
+      container.innerHTML = Object.entries(THEMES).map(([key, t]) => `
+        <button type="button" data-theme="${key}"
+          style="background:${t.dot};"
+          class="theme-btn w-6 h-6 rounded-full border-2 border-white shadow-sm transition transform"></button>
+      `).join("");
+      container.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          myData.theme = btn.dataset.theme;
+          renderMineView();
+        });
+      });
+    }
+
+    function renderMineView() {
+      const theme = THEMES[myData.theme] || THEMES.pink;
+      document.getElementById("my-avatar-preview").src = safeAvatar(myData.avatar);
+      document.getElementById("my-name-input").value = myData.name;
+      document.getElementById("my-period-input").value = myData.period;
+
+      document.querySelectorAll(".theme-btn").forEach(btn => {
+        btn.style.outline = btn.dataset.theme === myData.theme ? `2px solid ${theme.accent}` : "none";
+        btn.style.outlineOffset = "2px";
+      });
+
+      const doneCount = myData.actions.filter(a => a.done).length;
+      const countEl = document.getElementById("my-done-count");
+      countEl.textContent = doneCount;
+      countEl.style.color = theme.accent;
+
+      const bar = document.getElementById("my-progress-bar");
+      bar.style.width = `${Math.round((doneCount / 27) * 100)}%`;
+      bar.style.backgroundColor = theme.accent;
+
+      const toggleBtn = document.getElementById("toggle-edit-mode");
+      const checkGrid = document.getElementById("my-grid-check");
+      const editGrid = document.getElementById("my-grid-edit");
+      const hint = document.getElementById("my-mode-hint");
+
+      if (isEditMode) {
+        toggleBtn.textContent = "チェック画面へ";
+        hint.textContent = "27個を入力したら下で保存";
+        checkGrid.classList.add("hidden");
+        editGrid.classList.remove("hidden");
+
+        editGrid.innerHTML = myData.actions.map((a, idx) => `
+          <div class="flex items-center gap-2">
+            <span class="w-7 text-xs font-bold text-gray-400 text-center">${String(idx + 1).padStart(2, "0")}</span>
+            <input type="text" data-idx="${idx}" maxlength="40" value="${escapeHtml(a.text)}"
+              placeholder="アクション ${idx + 1}"
+              class="action-text-input flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-pink-400" />
+          </div>
+        `).join("");
+
+        editGrid.querySelectorAll(".action-text-input").forEach(input => {
+          input.addEventListener("input", e => {
+            myData.actions[Number(e.target.dataset.idx)].text = e.target.value;
+          });
+        });
+      } else {
+        toggleBtn.textContent = "中身を編集する";
+        hint.textContent = "タップで達成チェック";
+        editGrid.classList.add("hidden");
+        checkGrid.classList.remove("hidden");
+
+        checkGrid.innerHTML = myData.actions.map((a, idx) => {
+          const num = String(idx + 1).padStart(2, "0");
+          const boxStyle = a.done
+            ? `background:${theme.soft}; border-color:${theme.badge};`
+            : `background:#ffffff; border-color:#e5e7eb;`;
+          const circleStyle = a.done
+            ? `border-color:${theme.accent}; color:${theme.accent}; border-width:2px;`
+            : `border-color:#d1d5db; color:#6b7280;`;
+
+          return `
+            <button type="button" data-idx="${idx}" style="${boxStyle}"
+              class="check-card text-left rounded-xl border p-2 min-h-[86px] flex flex-col active:scale-95 transition">
+              <span style="${circleStyle}"
+                class="w-7 h-7 rounded-full border flex items-center justify-center text-[11px] font-bold mb-1.5 bg-white">
+                ${num}
+              </span>
+              <p class="text-[11px] leading-snug break-words ${a.text ? 'text-gray-800 font-medium' : 'text-gray-300'}">
+                ${escapeHtml(a.text || "編集から入力")}
+              </p>
+            </button>
+          `;
+        }).join("");
+
+        checkGrid.querySelectorAll(".check-card").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.idx);
+            myData.actions[idx].done = !myData.actions[idx].done;
+            renderMineView();
+          });
+        });
+      }
+    }
+
+    // 画像リサイズ（160x160 JPEGへ自動圧縮）
+    function compressAvatar(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 160;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, size, size);
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ---------- イベント登録 ----------
+    document.getElementById("gate-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const val = document.getElementById("passcode-input").value.trim();
+      if (val) tryEnterGroup(val);
+    });
+
+    document.getElementById("tab-all").addEventListener("click", () => switchTab("all"));
+    document.getElementById("tab-mine").addEventListener("click", () => switchTab("mine"));
+    document.getElementById("search-input").addEventListener("input", renderMembersGrid);
+    document.getElementById("refresh-btn").addEventListener("click", () => loadAllData());
+
+    document.getElementById("toggle-edit-mode").addEventListener("click", () => {
+      isEditMode = !isEditMode;
+      renderMineView();
+    });
+
+    document.getElementById("my-name-input").addEventListener("input", e => { myData.name = e.target.value; });
+    document.getElementById("my-period-input").addEventListener("input", e => { myData.period = e.target.value; });
+
+    document.getElementById("my-avatar-input").addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        myData.avatar = await compressAvatar(file);
+        document.getElementById("my-avatar-preview").src = myData.avatar;
+      } catch {
+        alert("画像の読み込みに失敗しました。JPGまたはPNG画像をお試しください。");
+      }
+    });
+
+    document.getElementById("save-mine-btn").addEventListener("click", async () => {
+      if (!myData.name.trim()) {
+        alert("ニックネームを入力してください！");
+        return;
+      }
+      const btn = document.getElementById("save-mine-btn");
+      const status = document.getElementById("save-status");
+      btn.disabled = true;
+      btn.textContent = "保存中...";
+      try {
+        await setDoc(doc(db, "groups", currentPasscode, "members", currentUid), {
+          name: myData.name.trim(),
+          period: myData.period.trim(),
+          theme: myData.theme,
+          avatar: myData.avatar,
+          actions: myData.actions,
+          updatedAt: serverTimestamp()
+        });
+        isEditMode = false;
+        await loadAllData();
+        status.textContent = "保存しました！「みんなの27個」にも反映されました♡";
+        setTimeout(() => { status.textContent = ""; }, 3000);
+      } catch (e) {
+        console.error(e);
+        alert("保存に失敗しました。通信環境を確認してください。");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "保存してみんなに公開する";
+      }
+    });
+
+    // いいね切替
+    document.getElementById("modal-like-btn").addEventListener("click", async () => {
+      if (!activeModalMemberId) return;
+      const likeDocId = `${activeModalMemberId}_${currentUid}`;
+      const existing = likes.find(l => l.id === likeDocId);
+      const ref = doc(db, "groups", currentPasscode, "likes", likeDocId);
+
+      if (existing) {
+        await deleteDoc(ref);
+      } else {
+        await setDoc(ref, {
+          targetMemberId: activeModalMemberId,
+          userId: currentUid,
+          createdAt: serverTimestamp()
+        });
+      }
+      await loadAllData();
+    });
+
+    // コメント送信
+    document.getElementById("comment-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      if (!activeModalMemberId) return;
+      const input = document.getElementById("comment-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      await addDoc(collection(db, "groups", currentPasscode, "comments"), {
+        targetMemberId: activeModalMemberId,
+        authorUid: currentUid,
+        authorName: myData.name.trim() || "メンバー",
+        text,
+        createdAt: serverTimestamp()
+      });
+      await loadAllData();
+    });
+
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("detail-modal").addEventListener("click", e => {
+      if (e.target.id === "detail-modal") closeModal();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("challenge27_passcode");
+      location.reload();
+    });
+
+    boot();
+  </script>
+</body>
+</html>
